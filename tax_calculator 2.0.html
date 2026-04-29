@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Tax & Pension Calculator</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; background-color: #f9f9f9; }
+h2 { margin-bottom: 10px; }
+input, button { padding: 8px; margin: 5px 0; width: 200px; }
+button { cursor: pointer; }
+.result { margin-top: 30px; }
+table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: right; }
+th { background-color: #f0f0f0; }
+tr.greyed { color: #aaa; background-color: #fdfdfd; }
+tr:nth-child(even):not(.greyed) { background-color: #fafafa; }
+.netpay { font-size: 1.4em; font-weight: bold; margin-top: 15px; }
+.section { border: 1px solid #ddd; padding: 10px; margin-top: 20px; background-color: #fff; }
+</style>
+</head>
+<body>
+
+<h2>Monthly Tax & Pension Calculator</h2>
+
+<div class="section">
+<label>Base Salary (₦):</label><br>
+<input type="number" id="base" step="0.01" value="300000"><br>
+
+<label>Gross Pay (₦):</label><br>
+<input type="number" id="gross" step="0.01" value="453150"><br>
+
+<label>Pension Rate (% of Base):</label><br>
+<input type="number" id="pensionRate" step="0.01" value="2.5"><br>
+
+<button onclick="calculate()">Calculate</button>
+</div>
+
+<div class="result" id="output"></div>
+
+<script>
+function formatCurrency(num) {
+    return "₦" + num.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
+function calculate() {
+    let base = parseFloat(document.getElementById("base").value);
+    let gross = parseFloat(document.getElementById("gross").value);
+    let pensionRate = parseFloat(document.getElementById("pensionRate").value);
+
+    let pension = base * (pensionRate / 100);
+
+    // Define monthly tax bands
+    let bands = [
+        {limit: 66666.67, rate: 0},
+        {limit: 250000, rate: 0.15},
+        {limit: 1000000, rate: 0.18},
+        {limit: 2083333.33, rate: 0.21},
+        {limit: 4166666.67, rate: 0.23},
+        {limit: Infinity, rate: 0.25}
+    ];
+
+    let taxableAmounts = [];
+    let taxPerBand = [];
+    let prevLimit = 0;
+
+    for (let i = 0; i < bands.length; i++) {
+        let amount = Math.max(0, Math.min(gross, bands[i].limit) - prevLimit);
+        taxableAmounts.push(amount);
+        taxPerBand.push(amount * bands[i].rate);
+        prevLimit = bands[i].limit;
+    }
+
+    let totalTax = taxPerBand.reduce((a,b)=>a+b, 0);
+    let netPay = gross - totalTax - pension;
+
+    // Build table
+    let table = "<h3>Tax Breakdown</h3>";
+    table += "<table><tr><th>Band</th><th>Tax Rate</th><th>Taxable Amount</th><th>Tax per Band</th></tr>";
+
+    for (let i = 0; i < bands.length; i++) {
+        let greyClass = taxableAmounts[i] === 0 ? "greyed" : "";
+        table += `<tr class="${greyClass}">` +
+                 `<td>${i+1}</td>` +
+                 `<td>${(bands[i].rate*100).toFixed(0)}%</td>` +
+                 `<td>${formatCurrency(taxableAmounts[i])}</td>` +
+                 `<td>${formatCurrency(taxPerBand[i])}</td>` +
+                 `</tr>`;
+    }
+    table += "</table>";
+
+    // Output all sections
+    document.getElementById("output").innerHTML =
+        `<div class="section"><b>Pension:</b> ${formatCurrency(pension)}</div>` +
+        `<div class="section">${table}</div>` +
+        `<div class="section"><b>Total Tax:</b> ${formatCurrency(totalTax)}</div>` +
+        `<div class="section netpay"><b>Net Pay:</b> ${formatCurrency(netPay)}</div>`;
+}
+</script>
+
+</body>
+</html>
